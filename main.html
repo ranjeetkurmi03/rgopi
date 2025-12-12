@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ROHIT PATEL POULTRY - Bill Generator</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+<style>
+body {font-family: 'Poppins', sans-serif;background: #000;min-height: 100vh;margin: 0;padding: 15px;overflow-x: hidden;position: relative;color: #e0e0e0;}
+.stars {position: fixed;top: 0;left: 0;width: 100%;height: 100%;pointer-events: none;z-index: -1;}
+.star {position: absolute;background: white;border-radius: 50%;opacity: 0;animation: twinkle linear infinite;}
+@keyframes twinkle {0%, 100% { opacity: 0; } 50% { opacity: 0.8; }}
+.container { max-width: 1200px; margin: 0 auto; position: relative; z-index: 1; }
+header {background: rgba(20, 20, 40, 0.9);backdrop-filter: blur(10px);color: white;padding: 30px 20px;border-radius: 20px;text-align: center;margin-bottom: 25px;box-shadow: 0 15px 40px rgba(0,0,0,0.6);border: 1px solid rgba(100, 150, 255, 0.3);}
+header h1 {font-family: 'Playfair Display', serif;font-size: 3.8rem;font-weight: 800;color: #00d4ff;text-shadow: 0 0 20px #00d4ff;}
+header h1 i { color: #ffd700; }
+.main-content {display: grid;grid-template-columns: 1fr 1fr;gap: 25px;margin-bottom: 30px;}
+@media (max-width: 768px) { .main-content { grid-template-columns: 1fr; } }
+.card {background: rgba(30, 30, 60, 0.85);backdrop-filter: blur(10px);border-radius: 18px;box-shadow: 0 12px 35px rgba(0,0,0,0.4);border: 1px solid rgba(100, 150, 255, 0.3);}
+.card-header {background: linear-gradient(135deg, #ffd700, #ff8c00);color: black;padding: 18px;font-weight: 700;font-size: 1.4rem;text-align: center;}
+.card-body { padding: 28px; }
+.input-group label {display: block;margin-bottom: 8px;font-weight: 600;color: #00d4ff;}
+.input-group input {width: 100%;padding: 15px;background: rgba(255,255,255,0.1);border: 2px solid rgba(100,150,255,0.4);border-radius: 12px;color: white;font-size: 1.2rem;}
+.input-group input:focus {outline: none;border-color: #00d4ff;box-shadow: 0 0 0 4px rgba(0,212,255,0.2);}
+.item-section {background: rgba(40,40,80,0.6);padding: 22px;border-radius: 15px;margin-bottom: 22px;border: 1px solid rgba(100,150,255,0.2);}
+.item-title {font-weight: 800;color: #ff33aa;font-size: 1.35rem;margin-bottom: 15px;display: flex;align-items: center;gap: 10px;}
+.qty-rate-row { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+@media (max-width: 480px) { .qty-rate-row { grid-template-columns: 1fr; } }
+.btn-primary {background: linear-gradient(135deg, #00ff88, #00aa55);color: black;font-weight: 700;padding: 18px;font-size: 1.3rem;border: none;border-radius: 12px;cursor: pointer;width: 100%;margin-top: 15px;box-shadow: 0 8px 25px rgba(0,255,136,0.4);}
+.btn-primary:hover { transform: translateY(-4px); }
+.btn-whatsapp { background: #25D366; color: white; margin-top: 10px; }
+.btn-print { background: linear-gradient(135deg, #ffd700, #ff8c00); color: black; }
+/* Professional Receipt Style - All Bold */
+.bill-preview {
+background: white; color: black; max-width: 800px; margin: 20px auto; padding: 30px; border: 2px solid black;
+font-family: 'Courier New', monospace; font-size: 14px; font-weight: bold; /* सब bold */
+}
+.bill-header { text-align: center; margin-bottom: 20px; }
+.bill-header h1 { font-size: 26px; font-weight: bold; margin: 0; }
+.bill-header p { margin: 5px 0; font-size: 16px; }
+.receipt-no { text-align: center; font-weight: bold; margin: 15px 0; font-size: 18px; }
+.bill-table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+.bill-table td { border: 1px solid black; padding: 8px; font-weight: bold; }
+.bill-table .label { width: 30%; font-weight: bold; text-align: left; }
+.bill-table .value { width: 70%; }
+.items-table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+.items-table th, .items-table td { border: 1px solid black; padding: 10px; text-align: left; font-weight: bold; }
+.items-table th { background: #f0f0f0; }
+.amount-right { text-align: right; }
+.total-row { font-weight: bold; font-size: 18px; }
+.amount-words { margin: 20px 0; font-style: italic; font-weight: bold; }
+.thankyou-note { text-align: center; margin-top: 30px; font-weight: bold; font-size: 18px; }
+.signature { margin-top: 50px; text-align: right; font-weight: bold; }
+/* Barcode Style */
+.barcode-container { text-align: center; margin-top: 40px; }
+#barcode { width: 300px; height: 100px; margin: 0 auto; }
+/* Print */
+@media print {
+body * { visibility: hidden; }
+.bill-preview, .bill-preview * { visibility: visible; }
+.bill-preview { position: absolute; left: 0; top: 0; width: 100%; border: 2px solid black; padding: 40px; }
+.btn-whatsapp, .btn-print, .stars { display: none; }
+body { background: white; }
+}
+.history-section, .monthly-section { grid-column: span 2; }
+.table { width: 100%; border-collapse: collapse; background: rgba(30,30,60,0.8); border-radius: 12px; overflow: hidden; }
+.table th { background: linear-gradient(135deg, #ffd700, #ff8c00); color: black; padding: 15px; }
+.table td { padding: 12px 15px; border-bottom: 1px solid rgba(100,150,255,0.3); color: #e0e0e0; }
+.table tr:hover { background: rgba(100,150,255,0.2); }
+</style>
+</head>
+<body>
+<div class="stars" id="stars"></div>
+<div class="container">
+<header>
+<h1><i class="fas fa-crow"></i> ROHIT PATEL POULTRY</h1>
+<div style="margin-top:15px; font-size:1.3rem;">
+<div>Owner: Rohit Patel</div>
+<div>+91 9131569371 | Sankui - 483332</div>
+</div>
+</header>
+<div class="main-content">
+<!-- Billing Form -->
+<div class="card">
+<div class="card-header"><i class="fas fa-cash-register"></i> Billing Counter</div>
+<div class="card-body">
+<form id="billForm">
+<div class="input-group"><label>Customer Name</label><input type="text" id="customerName" required></div>
+<div class="input-group"><label>Customer Mobile Number</label><input type="tel" id="customerMobile" placeholder="10 digits" maxlength="10" pattern="[0-9]{10}" required></div>
+<div class="item-section"><div class="item-title"><i class="fas fa-drumstick-bite"></i> Chicken (Weight)</div><div class="qty-rate-row"><div class="input-group"><label>Weight (kg)</label><input type="number" step="0.01" id="murgaQty" value="0"></div><div class="input-group"><label>Rate (₹/kg)</label><input type="number" step="0.01" id="murgaRate" value="200"></div></div></div>
+<div class="item-section"><div class="item-title"><i class="fas fa-seedling"></i> Feed 1</div><div class="qty-rate-row"><div class="input-group"><label>Quantity</label><input type="number" step="0.01" id="dana1Qty" value="0"></div><div class="input-group"><label>Rate</label><input type="number" step="0.01" id="dana1Rate" value="50"></div></div></div>
+<div class="item-section"><div class="item-title"><i class="fas fa-seedling"></i> Feed 2</div><div class="qty-rate-row"><div class="input-group"><label>Quantity</label><input type="number" step="0.01" id="dana2Qty" value="0"></div><div class="input-group"><label>Rate</label><input type="number" step="0.01" id="dana2Rate" value="60"></div></div></div>
+<div class="item-section"><div class="item-title"><i class="fas fa-seedling"></i> Feed 3</div><div class="qty-rate-row"><div class="input-group"><label>Quantity</label><input type="number" step="0.01" id="dana3Qty" value="0"></div><div class="input-group"><label>Rate</label><input type="number" step="0.01" id="dana3Rate" value="70"></div></div></div>
+<button type="submit" class="btn-primary">Generate Bill</button>
+</form>
+</div>
+</div>
+<!-- Professional Bill Preview -->
+<div class="card bill-preview" id="billOutput" style="display:none;">
+<div class="bill-header">
+<h1>ROHIT PATEL POULTRY</h1>
+<p>Owner: Rohit Patel</p>
+<p>+91 9131569371 | Sankui - 483332</p>
+</div>
+<div class="receipt-no">RECEIPT NO: <span id="receiptNo"></span></div>
+<table class="bill-table">
+<tr><td class="label">Customer Name</td><td class="value" id="billCustomer"></td></tr>
+<tr><td class="label">Mobile</td><td class="value" id="billMobile"></td></tr>
+<tr><td class="label">Date / Time</td><td class="value" id="billDateInfo"></td></tr>
+</table>
+<table class="items-table">
+<thead><tr><th>PARTICULARS</th><th class="amount-right">AMOUNT (₹)</th></tr></thead>
+<tbody id="billItemsTable"></tbody>
+<tr class="total-row"><td>TOTAL AMOUNT</td><td class="amount-right" id="billTotal">0.00</td></tr>
+</table>
+<div class="amount-words">Amount in Words: <span id="amountWords"></span> Rupees Only</div>
+<div class="thankyou-note">Thank You! Visit Again 😊</div>
+<div class="signature">Owner Signature _________________</div>
+<div class="barcode-container">
+<svg id="barcode"></svg>
+</div>
+<div style="margin-top: 30px; display: flex; gap: 10px;">
+<button class="btn-primary btn-print" onclick="window.print()">Print Bill</button>
+<button class="btn-primary btn-whatsapp" onclick="sendBillAsPDF()">Send PDF on WhatsApp</button>
+</div>
+</div>
+</div>
+<!-- History & Monthly -->
+<div class="card history-section">
+<div class="card-header">Recent Bills</div>
+<div class="card-body">
+<table class="table">
+<thead><tr><th>SL</th><th>Customer</th><th>Mobile</th><th>Date</th><th>Total</th><th>Action</th></tr></thead>
+<tbody id="savedBillsBody"></tbody>
+</table>
+</div>
+</div>
+<div class="card monthly-section">
+<div class="card-header">This Month Total Sale</div>
+<div class="card-body" style="text-align:center; font-size:2rem; font-weight:800; padding:40px;">
+<div id="monthlyTotal">₹0.00</div>
+</div>
+</div>
+</div>
+<script>
+// Twinkling Stars
+const starsContainer = document.getElementById('stars');
+for (let i = 0; i < 150; i++) {
+  const star = document.createElement('div');
+  star.classList.add('star');
+  star.style.width = star.style.height = Math.random() * 3 + 'px';
+  star.style.top = Math.random() * 100 + '%';
+  star.style.left = Math.random() * 100 + '%';
+  star.style.animationDelay = Math.random() * 5 + 's';
+  star.style.animationDuration = 3 + Math.random() * 4 + 's';
+  starsContainer.appendChild(star);
+}
+
+let currentBill = null;
+// Receipt number 1 se start hoga
+let billCounter = parseInt(localStorage.getItem('billCounter') || '0');
+
+const billForm = document.getElementById('billForm');
+const billOutput = document.getElementById('billOutput');
+const receiptNo = document.getElementById('receiptNo');
+const billCustomer = document.getElementById('billCustomer');
+const billMobile = document.getElementById('billMobile');
+const billDateInfo = document.getElementById('billDateInfo');
+const billItemsTable = document.getElementById('billItemsTable');
+const billTotal = document.getElementById('billTotal');
+const amountWords = document.getElementById('amountWords');
+const savedBillsBody = document.getElementById('savedBillsBody');
+const monthlyTotal = document.getElementById('monthlyTotal');
+
+function numberToWords(num) {
+  const ones = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+  const tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+  if (num === 0) return 'Zero';
+  if (num < 20) return ones[num];
+  if (num < 100) return tens[Math.floor(num/10)] + (num % 10 ? ' ' + ones[num % 10] : '');
+  if (num < 1000) return ones[Math.floor(num/100)] + ' Hundred' + (num % 100 ? ' ' + numberToWords(num % 100) : '');
+  return 'Large Amount';
+}
+
+function loadHistory() {
+  const bills = JSON.parse(localStorage.getItem('bills')) || [];
+  savedBillsBody.innerHTML = '';
+  if (bills.length === 0) {
+    savedBillsBody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#999;">No bills yet</td></tr>';
+  } else {
+    bills.slice(-10).reverse().forEach((bill, i) => {
+      const row = document.createElement('tr');
+      row.innerHTML = `<td>${bills.length - i}</td><td>${bill.customerName.toUpperCase()}</td><td>${bill.customerMobile ? '+91 ' + bill.customerMobile : '-'}</td><td>${new Date(bill.date).toLocaleDateString('en-IN')}</td><td>₹${parseFloat(bill.total).toFixed(2)}</td>
+        <td><button onclick="event.stopPropagation(); deleteBill('${bill.date}')" style="background:#e74c3c;padding:8px 12px;border:none;color:white;border-radius:8px;cursor:pointer;">Delete</button></td>`;
+      row.onclick = () => loadBillPreview(bill);
+      savedBillsBody.appendChild(row);
+    });
+  }
+  calculateMonthly();
+}
+
+function calculateMonthly() {
+  const bills = JSON.parse(localStorage.getItem('bills')) || [];
+  const now = new Date();
+  const total = bills.filter(b => new Date(b.date).getMonth() === now.getMonth() && new Date(b.date).getFullYear() === now.getFullYear())
+    .reduce((sum, b) => sum + parseFloat(b.total), 0);
+  monthlyTotal.textContent = `₹${total.toFixed(2)}`;
+}
+
+function deleteBill(date) {
+  if (confirm('Delete this bill?')) {
+    let bills = JSON.parse(localStorage.getItem('bills')) || [];
+    bills = bills.filter(b => b.date !== date);
+    localStorage.setItem('bills', JSON.stringify(bills));
+    loadHistory();
+  }
+}
+
+function loadBillPreview(bill) {
+  currentBill = bill;
+  receiptNo.textContent = bill.receiptNo;
+  // Customer Name CAPITAL mein
+  billCustomer.textContent = bill.customerName.toUpperCase();
+  billMobile.textContent = bill.customerMobile ? '+91 ' + bill.customerMobile : '-';
+  billDateInfo.textContent = new Date(bill.date).toLocaleString('en-IN');
+
+  let itemsHTML = '';
+  if (bill.murgaQty > 0) {
+    const qty = parseFloat(bill.murgaQty).toFixed(2);
+    const rate = parseFloat(bill.murgaRate).toFixed(0);
+    const amt = (bill.murgaQty * bill.murgaRate).toFixed(2);
+    itemsHTML += `<tr><td>Chicken</td><td class="amount-right">${qty} kg × ₹${rate} = ₹${amt}</td></tr>`;
+  }
+  if (bill.dana1Qty > 0) {
+    const qty = parseFloat(bill.dana1Qty).toFixed(2);
+    const rate = parseFloat(bill.dana1Rate).toFixed(0);
+    const amt = (bill.dana1Qty * bill.dana1Rate).toFixed(2);
+    itemsHTML += `<tr><td>Feed 1</td><td class="amount-right">${qty} × ₹${rate} = ₹${amt}</td></tr>`;
+  }
+  if (bill.dana2Qty > 0) {
+    const qty = parseFloat(bill.dana2Qty).toFixed(2);
+    const rate = parseFloat(bill.dana2Rate).toFixed(0);
+    const amt = (bill.dana2Qty * bill.dana2Rate).toFixed(2);
+    itemsHTML += `<tr><td>Feed 2</td><td class="amount-right">${qty} × ₹${rate} = ₹${amt}</td></tr>`;
+  }
+  if (bill.dana3Qty > 0) {
+    const qty = parseFloat(bill.dana3Qty).toFixed(2);
+    const rate = parseFloat(bill.dana3Rate).toFixed(0);
+    const amt = (bill.dana3Qty * bill.dana3Rate).toFixed(2);
+    itemsHTML += `<tr><td>Feed 3</td><td class="amount-right">${qty} × ₹${rate} = ₹${amt}</td></tr>`;
+  }
+
+  billItemsTable.innerHTML = itemsHTML || '<tr><td>No items</td><td class="amount-right">₹0.00</td></tr>';
+  billTotal.textContent = parseFloat(bill.total).toFixed(2);
+  amountWords.textContent = numberToWords(Math.floor(bill.total));
+
+  JsBarcode("#barcode", bill.receiptNo, {
+    format: "CODE128",
+    lineColor: "#000",
+    width: 2,
+    height: 80,
+    displayValue: true,
+    fontSize: 20,
+    margin: 10
+  });
+
+  billOutput.style.display = 'block';
+  billOutput.scrollIntoView({ behavior: 'smooth' });
+}
+
+function sendBillAsPDF() {
+  if (!currentBill) return alert('Generate bill first!');
+  let phone = currentBill.customerMobile || prompt('Enter WhatsApp number (10 digits):', '');
+  if (!phone || phone.length !== 10) return alert('Valid 10-digit number required!');
+  const buttons = billOutput.querySelectorAll('.btn-primary');
+  buttons.forEach(b => b.style.display = 'none');
+  html2canvas(billOutput, { scale: 2 }).then(canvas => {
+    const { jsPDF } = window.jspdf;
+    const imgData = canvas.toDataURL('image/png');
+    const pdf = new jsPDF('p', 'mm', 'a4');
+    const width = pdf.internal.pageSize.getWidth();
+    const height = (canvas.height * width) / canvas.width;
+    pdf.addImage(imgData, 'PNG', 0, 0, width, height);
+    const pdfBase64 = pdf.output('datauristring').split(',')[1];
+    const a = document.createElement('a');
+    a.href = 'data:application/pdf;base64,' + pdfBase64;
+    a.download = `Bill_${currentBill.customerName}_${new Date(currentBill.date).toLocaleDateString('en-IN')}.pdf`;
+    a.click();
+    const message = encodeURIComponent(`Hello ${currentBill.customerName.toUpperCase()},\n\nThank you!\nTotal: ₹${parseFloat(currentBill.total).toFixed(2)}\nPDF attached.\n\nRohit Patel Poultry`);
+    window.open(`https://wa.me/91${phone}?text=${message}`, '_blank');
+    buttons.forEach(b => b.style.display = 'block');
+  });
+}
+
+billForm.addEventListener('submit', function(e) {
+  e.preventDefault();
+  const customerName = document.getElementById('customerName').value.trim();
+  const customerMobile = document.getElementById('customerMobile').value.trim();
+  if (!customerName || !customerMobile || customerMobile.length !== 10) {
+    alert('Valid name and 10-digit mobile required!');
+    return;
+  }
+  const murgaQty = parseFloat(document.getElementById('murgaQty').value) || 0;
+  const murgaRate = parseFloat(document.getElementById('murgaRate').value) || 0;
+  const dana1Qty = parseFloat(document.getElementById('dana1Qty').value) || 0;
+  const dana1Rate = parseFloat(document.getElementById('dana1Rate').value) || 0;
+  const dana2Qty = parseFloat(document.getElementById('dana2Qty').value) || 0;
+  const dana2Rate = parseFloat(document.getElementById('dana2Rate').value) || 0;
+  const dana3Qty = parseFloat(document.getElementById('dana3Qty').value) || 0;
+  const dana3Rate = parseFloat(document.getElementById('dana3Rate').value) || 0;
+  const total = murgaQty*murgaRate + dana1Qty*dana1Rate + dana2Qty*dana2Rate + dana3Qty*dana3Rate;
+
+  billCounter++;
+  localStorage.setItem('billCounter', billCounter);
+
+  const newBill = {
+    date: new Date().toISOString(),
+    receiptNo: billCounter,
+    customerName: customerName.toUpperCase(), // Save in capital
+    customerMobile,
+    murgaQty, murgaRate, dana1Qty, dana1Rate, dana2Qty, dana2Rate, dana3Qty, dana3Rate,
+    total
+  };
+
+  const bills = JSON.parse(localStorage.getItem('bills')) || [];
+  bills.push(newBill);
+  localStorage.setItem('bills', JSON.stringify(bills));
+
+  loadBillPreview(newBill);
+  loadHistory();
+});
+
+loadHistory();
+</script>
+</body>
+</html>
